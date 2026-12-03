@@ -10,12 +10,21 @@ import {
 import { ButtonModule } from 'primeng/button';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 
-export type DialogFieldValue = string | number | null;
+export type DialogFieldValue = string | number | Array<string | number> | null;
 export type DialogFieldType =
-  'text' | 'email' | 'number' | 'date' | 'month' | 'password' | 'select' | 'textarea';
+  | 'text'
+  | 'email'
+  | 'number'
+  | 'date'
+  | 'month'
+  | 'password'
+  | 'select'
+  | 'multiselect'
+  | 'textarea';
 
 export interface DialogFieldOption {
   value: string | number;
@@ -55,6 +64,7 @@ export type ActionDialogResult = Record<string, DialogFieldValue>;
     ReactiveFormsModule,
     ButtonModule,
     InputTextModule,
+    MultiSelectModule,
     SelectModule,
     TextareaModule,
   ],
@@ -80,7 +90,10 @@ export class ActionDialogComponent {
 
       this.form.addControl(
         field.key,
-        new FormControl<DialogFieldValue>(this.data.values?.[field.key] ?? '', { validators }),
+        new FormControl<DialogFieldValue>(
+          this.data.values?.[field.key] ?? (field.type === 'multiselect' ? [] : ''),
+          { validators },
+        ),
       );
     }
   }

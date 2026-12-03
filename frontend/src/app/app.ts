@@ -6,8 +6,11 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { DialogService } from 'primeng/dynamicdialog';
 import { PopoverModule } from 'primeng/popover';
+import { PaginatorModule } from 'primeng/paginator';
+import { PaginatorState } from 'primeng/types/paginator';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { TableModule } from 'primeng/table';
+import { TablePageEvent } from 'primeng/types/table';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
 import {
@@ -28,6 +31,7 @@ type ViewId =
   | 'my-missions'
   | 'timesheets'
   | 'billing'
+  | 'pvs'
   | 'my-pvs'
   | 'analysis'
   | 'users'
@@ -48,6 +52,12 @@ interface ViewCache {
   rows: ApiRow[];
   secondaryRows: ApiRow[];
   dashboard: ApiRow | null;
+  totalRecords: number;
+}
+
+interface ApiPage<T> {
+  content: T[];
+  totalElements: number;
 }
 
 @Component({
@@ -59,6 +69,7 @@ interface ViewCache {
     ButtonModule,
     DialogModule,
     PopoverModule,
+    PaginatorModule,
     ProgressBarModule,
     TableModule,
     LandingPageComponent,
@@ -85,7 +96,8 @@ export class App implements OnInit {
     { id: 'freelancers', title: 'Freelances', roles: ['ADMIN', 'CHEF_PROJET'] },
     { id: 'my-missions', title: 'Mes missions', roles: ['FREELANCE'] },
     { id: 'timesheets', title: 'Feuilles de temps' },
-    { id: 'billing', title: 'Facturation', roles: ['ADMIN', 'CHEF_PROJET'] },
+    { id: 'pvs', title: 'Procès-verbaux', roles: ['ADMIN', 'CHEF_PROJET'] },
+    { id: 'billing', title: 'Paiements', roles: ['ADMIN', 'CHEF_PROJET'] },
     { id: 'my-pvs', title: 'Mes PV', roles: ['FREELANCE'] },
     { id: 'analysis', title: 'Analyse & alertes', roles: ['ADMIN', 'CHEF_PROJET'] },
     { id: 'users', title: 'Utilisateurs', roles: ['ADMIN'] },
@@ -124,6 +136,7 @@ export class App implements OnInit {
     ],
     timesheets: [
       { key: 'semaineDebut', label: 'Semaine du' },
+      { key: 'dateCreation', label: 'Création' },
       { key: 'freelanceNomComplet', label: 'Freelance' },
       { key: 'projetNom', label: 'Projet' },
       { key: 'totalHeuresSemaine', label: 'Heures' },
@@ -135,7 +148,15 @@ export class App implements OnInit {
       { key: 'numeroPv', label: 'PV' },
       { key: 'montant', label: 'Montant' },
       { key: 'statut', label: 'Statut' },
+      { key: 'datePaiement', label: 'Date de paiement' },
       { key: 'reference', label: 'Référence' },
+    ],
+    pvs: [
+      { key: 'numero', label: 'Numéro' },
+      { key: 'freelanceNomComplet', label: 'Freelance' },
+      { key: 'projetNom', label: 'Projet' },
+      { key: 'semaineDebut', label: 'Semaine' },
+      { key: 'montant', label: 'Montant' },
     ],
     'my-pvs': [
       { key: 'numero', label: 'Numéro' },
@@ -172,6 +193,10 @@ export class App implements OnInit {
   rows: ApiRow[] = [];
   secondaryRows: ApiRow[] = [];
   detailRows: ApiRow[] = [];
+  readonly pageSize = 10;
+  tableFirst = 0;
+  totalRecords = 0;
+  projectPagesPrefetching = false;
   detailTitle = '';
   dashboard: ApiRow | null = null;
   dashboardRefreshVersion = 0;
@@ -192,17 +217,46 @@ export class App implements OnInit {
   taskOptions: ApiRow[] = [];
   projectAssignments: ApiRow[] = [];
   private readonly viewCache = new Map<string, ViewCache>();
-  private readonly activeViewLoads = new Map<string, Promise<void>>();
+  private readonly activeViewLoads = new Map<string, Promise<ViewCache>>();
   private viewLoadGeneration = 0;
+  private projectPrefetchInProgress = false;
+  private readonly viewDateKeys: Partial<Record<ViewId, string>> = {
+    dashboard: 'dateDebut',
+    projects: 'dateDebut',
+    'my-missions': 'dateDebut',
+    timesheets: 'semaineDebut',
+    billing: 'datePaiement',
+    pvs: 'semaineDebut',
+    'my-pvs': 'semaineDebut',
+    analysis: 'dateCreation',
+  };
+
+  private sortByDateDescending(rows: ApiRow[], key: string): ApiRow[] {
+    const timestamp = (row: ApiRow): number | null => {
+      const value = row[key];
+      if (typeof value !== 'string' || !value.trim()) return null;
+      const result = Date.parse(value);
+      return Number.isNaN(result) ? null : result;
+    };
+    return [...rows].sort((a, b) => {
+      const left = timestamp(a);
+      const right = timestamp(b);
+      if (left === null) return right === null ? 0 : 1;
+      if (right === null) return -1;
+      return right - left;
+    });
+  }
 
   private invalidateViewCaches(...views: ViewId[]): void {
     if (!views.length) {
       this.viewCache.clear();
+      this.activeViewLoads.clear();
       return;
     }
-    for (const key of [...this.viewCache.keys()]) {
+    for (const key of new Set([...this.viewCache.keys(), ...this.activeViewLoads.keys()])) {
       if (views.some((view) => key === view || key.startsWith(`${view}:`))) {
         this.viewCache.delete(key);
+        this.activeViewLoads.delete(key);
       }
     }
   }
@@ -224,7 +278,8 @@ export class App implements OnInit {
       freelancers: 'Répertoire des freelances',
       'my-missions': 'Mes missions',
       timesheets: 'Suivi des feuilles de temps',
-      billing: 'Facturation & règlements',
+      billing: 'Suivi des paiements',
+      pvs: 'Procès-verbaux de réception',
       'my-pvs': 'Mes procès-verbaux de réception',
       analysis: 'Analyses et alertes',
       users: 'Comptes utilisateurs',
@@ -242,7 +297,7 @@ export class App implements OnInit {
         ? 'Saisissez vos heures et soumettez-les à validation.'
         : 'Consultez et traitez les feuilles soumises.';
     }
-    if (this.currentView === 'billing') {
+    if (this.currentView === 'pvs') {
       return 'Les PV sont générés après validation des feuilles de temps.';
     }
     if (this.currentView === 'analysis') {
@@ -255,23 +310,11 @@ export class App implements OnInit {
   }
 
   get secondaryColumns(): Column[] {
-    if (this.currentView === 'billing') {
-      return [
-        { key: 'numero', label: 'Numéro' },
-        { key: 'freelanceNomComplet', label: 'Freelance' },
-        { key: 'projetNom', label: 'Projet' },
-        { key: 'semaineDebut', label: 'Semaine' },
-        { key: 'montant', label: 'Montant' },
-      ];
-    }
     return [{ key: 'libelle', label: 'Type disponible' }];
   }
 
   get secondaryColumnKeys(): string[] {
-    return [
-      ...this.secondaryColumns.map((column) => column.key),
-      ...(this.currentView === 'billing' ? ['download'] : []),
-    ];
+    return this.secondaryColumns.map((column) => column.key);
   }
 
   get columnKeysWithActions(): string[] {
@@ -344,6 +387,7 @@ export class App implements OnInit {
     this.timesheetStatusFilter = ['BROUILLON', 'SOUMISE', 'VALIDEE', 'REJETEE'].includes(value)
       ? value
       : '';
+    this.tableFirst = 0;
     this.invalidateViewCaches('timesheets');
     void this.loadView();
   }
@@ -399,7 +443,7 @@ export class App implements OnInit {
       } else {
         localStorage.removeItem('cdg-remembered-email');
       }
-      await this.loadView();
+      await this.openInitialView();
     } catch (error: unknown) {
       this.setError(error);
       if (!this.api.token) this.logout();
@@ -410,23 +454,77 @@ export class App implements OnInit {
   }
 
   onLandingAuthenticated(): void {
-    void this.loadView();
+    void this.openInitialView();
   }
 
   logout(): void {
     this.auth.logout();
     this.password = '';
-    this.rows = [];
-    this.dashboard = null;
+    this.clearSessionViewState();
+  }
+
+  private async openInitialView(): Promise<void> {
+    this.clearSessionViewState();
+    this.currentView = this.visibleMenu[0].id;
+    await this.loadView();
+  }
+
+  private clearSessionViewState(): void {
+    this.viewLoadGeneration++;
+    this.activeViewLoads.clear();
     this.viewCache.clear();
+    this.rows = [];
+    this.tableFirst = 0;
+    this.totalRecords = 0;
+    this.projectPagesPrefetching = false;
+    this.secondaryRows = [];
+    this.detailRows = [];
+    this.dashboard = null;
+    this.selectedSheet = null;
+    this.selectedProject = null;
+    this.taskOptions = [];
+    this.projectAssignments = [];
+    this.detailDialogVisible = false;
+    this.menuOpen = false;
+    this.loading = false;
   }
 
   async selectView(view: ViewId): Promise<void> {
     this.currentView = view;
+    this.tableFirst = 0;
+    this.totalRecords = 0;
     this.menuOpen = false;
     this.detailRows = [];
     this.changeDetectorRef.markForCheck();
     await this.loadView();
+  }
+
+  onTablePage(event: TablePageEvent): void {
+    this.tableFirst = event.first;
+  }
+
+  onProjectPage(event: PaginatorState): void {
+    this.onServerPage(event);
+  }
+
+  onServerPage(event: PaginatorState): void {
+    if (event.first === undefined || event.first === this.tableFirst) return;
+    this.tableFirst = event.first;
+    void this.loadView();
+  }
+
+  isServerPaginated(): boolean {
+    return [
+      'projects',
+      'freelancers',
+      'my-missions',
+      'timesheets',
+      'billing',
+      'pvs',
+      'my-pvs',
+      'analysis',
+      'users',
+    ].includes(this.currentView);
   }
 
   async loadView(): Promise<void> {
@@ -434,126 +532,260 @@ export class App implements OnInit {
     const generation = ++this.viewLoadGeneration;
     const requestedView = this.currentView;
     const requestedTimesheetStatus = this.timesheetStatusFilter;
-    const cacheKey =
-      requestedView === 'timesheets' ? `timesheets:${requestedTimesheetStatus}` : requestedView;
-    const existingLoad = this.activeViewLoads.get(cacheKey);
-    if (existingLoad) {
-      await existingLoad;
-      return;
-    }
+    const pageIndex = this.tableFirst / this.pageSize;
+    const cacheKey = this.viewCacheKey(requestedView, requestedTimesheetStatus, pageIndex);
     const cached = this.viewCache.get(cacheKey);
     if (cached) {
       this.rows = cached.rows;
       this.secondaryRows = cached.secondaryRows;
       this.dashboard = cached.dashboard;
+      this.totalRecords = cached.totalRecords;
       this.loading = false;
       this.changeDetectorRef.markForCheck();
     } else {
+      this.rows = [];
+      this.secondaryRows = [];
       this.loading = true;
       this.changeDetectorRef.markForCheck();
     }
     this.error = '';
-    const load = (async () => {
-      try {
-        let dashboard: ApiRow | null = null;
-        let rows: ApiRow[] = [];
-        let secondaryRows: ApiRow[] = [];
-
-        switch (requestedView) {
-          case 'dashboard':
-            [dashboard, rows] = await Promise.all([
-              this.api.get<ApiRow>('/api/dashboard/kpi'),
-              this.api.get<ApiRow[]>('/api/projets'),
-            ]);
-            break;
-          case 'projects':
-            rows = await this.api.get<ApiRow[]>('/api/projets');
-            break;
-          case 'freelancers':
-            rows = await this.api.get<ApiRow[]>('/api/freelances');
-            break;
-          case 'my-missions':
-            rows = await this.api.get<ApiRow[]>('/api/mes-missions');
-            break;
-          case 'timesheets': {
-            const timesheetPath = requestedTimesheetStatus
-              ? `/api/timesheets?statut=${encodeURIComponent(requestedTimesheetStatus)}`
-              : '/api/timesheets';
-            rows = await this.api.get<ApiRow[]>(timesheetPath);
-            if (this.user?.role !== 'FREELANCE') {
-              const payments = await this.api.get<ApiRow[]>('/api/paiements');
-              const paymentsByTimesheet = new Map(
-                payments.map((payment) => [this.number(payment, 'timesheetId'), payment]),
-              );
-              rows = rows.map((sheet) => {
-                const payment = paymentsByTimesheet.get(this.number(sheet, 'id'));
-                return payment
-                  ? {
-                      ...sheet,
-                      paiementId: this.number(payment, 'id'),
-                      paiementStatut: this.text(payment, 'statut'),
-                    }
-                  : sheet;
-              });
-            }
-            break;
-          }
-          case 'billing':
-            [secondaryRows, rows] = await Promise.all([
-              this.api.get<ApiRow[]>('/api/pv'),
-              this.api.get<ApiRow[]>('/api/paiements'),
-            ]);
-            break;
-          case 'my-pvs':
-            rows = await this.api.get<ApiRow[]>('/api/pv');
-            break;
-          case 'analysis':
-            rows = await this.api.get<ApiRow[]>('/api/alertes');
-            break;
-          case 'users':
-            rows = await this.api.get<ApiRow[]>('/api/admin/utilisateurs');
-            break;
-          case 'settings':
-            [rows, secondaryRows] = await Promise.all([
-              this.api.get<ApiRow[]>('/api/admin/parametres'),
-              this.api.get<ApiRow[]>('/api/admin/types-projet'),
-            ]);
-            break;
-        }
-
-        if (generation !== this.viewLoadGeneration || this.currentView !== requestedView) return;
-        this.rows = rows;
-        this.secondaryRows = secondaryRows;
-        if (dashboard !== null) {
-          this.dashboard = dashboard;
-          this.dashboardRefreshVersion++;
-        }
-        this.viewCache.set(cacheKey, {
-          rows: [...rows],
-          secondaryRows: [...secondaryRows],
-          dashboard,
-        });
-      } catch (error: unknown) {
-        if (generation === this.viewLoadGeneration && this.currentView === requestedView) {
-          this.setError(error);
-          if (!this.api.token) this.logout();
-        }
-      } finally {
-        if (generation === this.viewLoadGeneration && this.currentView === requestedView) {
-          this.loading = false;
-          this.changeDetectorRef.markForCheck();
-        }
-      }
-    })();
-
-    this.activeViewLoads.set(cacheKey, load);
+    let load = this.activeViewLoads.get(cacheKey);
+    if (!load) {
+      load = this.fetchView(requestedView, requestedTimesheetStatus, this.tableFirst, this.user?.role);
+      this.activeViewLoads.set(cacheKey, load);
+    }
     try {
-      await load;
+      const result = await load;
+      if (generation !== this.viewLoadGeneration || this.currentView !== requestedView) return;
+      this.rows = result.rows;
+      this.secondaryRows = result.secondaryRows;
+      this.totalRecords = result.totalRecords;
+      if (result.dashboard !== null) {
+        this.dashboard = result.dashboard;
+        this.dashboardRefreshVersion++;
+      }
+      this.viewCache.set(cacheKey, result);
+      if (requestedView === 'projects') {
+        void this.prefetchProjectPages(result.totalRecords);
+      } else if (this.isServerPaginated()) {
+        void this.prefetchNextServerPage(requestedView, requestedTimesheetStatus, pageIndex, result.totalRecords);
+      }
+    } catch (error: unknown) {
+      if (generation === this.viewLoadGeneration && this.currentView === requestedView) {
+        this.setError(error);
+        if (!this.api.token) this.logout();
+      }
     } finally {
+      if (generation === this.viewLoadGeneration && this.currentView === requestedView) {
+        this.loading = false;
+        this.changeDetectorRef.markForCheck();
+      }
       if (this.activeViewLoads.get(cacheKey) === load) {
         this.activeViewLoads.delete(cacheKey);
       }
     }
+  }
+
+  private async fetchView(
+    requestedView: ViewId,
+    requestedTimesheetStatus: string,
+    first: number,
+    role: AuthUser['role'] | undefined,
+  ): Promise<ViewCache> {
+    let dashboard: ApiRow | null = null;
+    let rows: ApiRow[] = [];
+    let secondaryRows: ApiRow[] = [];
+    let totalRecords = 0;
+
+    switch (requestedView) {
+      case 'dashboard':
+        [dashboard, rows] = await Promise.all([
+          this.api.get<ApiRow>('/api/dashboard/kpi'),
+          this.api.get<ApiRow[]>('/api/projets'),
+        ]);
+        break;
+      case 'projects': {
+        const page = await this.api.get<ApiPage<ApiRow>>(
+          `/api/projets/page?page=${first / this.pageSize}&size=${this.pageSize}`,
+        );
+        rows = page.content;
+        totalRecords = page.totalElements;
+        break;
+      }
+      case 'freelancers':
+        ({ rows, totalRecords } = await this.fetchPage(`/api/freelances/page`, first));
+        break;
+      case 'my-missions':
+        ({ rows, totalRecords } = await this.fetchPage('/api/mes-missions/page', first));
+        break;
+      case 'timesheets': {
+        const status = requestedTimesheetStatus
+          ? `&statut=${encodeURIComponent(requestedTimesheetStatus)}`
+          : '';
+        const page = await this.api.get<ApiPage<ApiRow>>(
+          `/api/timesheets/page?page=${first / this.pageSize}&size=${this.pageSize}${status}`,
+        );
+        rows = page.content;
+        totalRecords = page.totalElements;
+        if (role !== 'FREELANCE' && rows.length) {
+          const ids = rows.map((sheet) => this.number(sheet, 'id')).filter((id) => id > 0);
+          const payments = await this.api.get<ApiRow[]>(
+            `/api/paiements/by-timesheets?${ids.map((id) => `ids=${id}`).join('&')}`,
+          );
+          const paymentsByTimesheet = new Map(
+            payments.map((payment) => [this.number(payment, 'timesheetId'), payment]),
+          );
+          rows = rows.map((sheet) => {
+            const payment = paymentsByTimesheet.get(this.number(sheet, 'id'));
+            return payment
+              ? {
+                  ...sheet,
+                  paiementId: this.number(payment, 'id'),
+                  paiementStatut: this.text(payment, 'statut'),
+                }
+              : sheet;
+          });
+        }
+        break;
+      }
+      case 'billing':
+        ({ rows, totalRecords } = await this.fetchPage('/api/paiements/page', first));
+        break;
+      case 'pvs':
+      case 'my-pvs':
+        ({ rows, totalRecords } = await this.fetchPage('/api/pv/page', first));
+        break;
+      case 'analysis':
+        ({ rows, totalRecords } = await this.fetchPage('/api/alertes/page', first));
+        break;
+      case 'users':
+        ({ rows, totalRecords } = await this.fetchPage('/api/admin/utilisateurs/page', first));
+        break;
+      case 'settings':
+        [rows, secondaryRows] = await Promise.all([
+          this.api.get<ApiRow[]>('/api/admin/parametres'),
+          this.api.get<ApiRow[]>('/api/admin/types-projet'),
+        ]);
+        break;
+    }
+    const dateKey = this.viewDateKeys[requestedView];
+    return {
+      rows: dateKey ? this.sortByDateDescending(rows, dateKey) : rows,
+      secondaryRows,
+      dashboard,
+      totalRecords: this.isServerPaginatedView(requestedView) ? totalRecords : rows.length,
+    };
+  }
+
+  private viewCacheKey(view: ViewId, timesheetStatus: string, pageIndex: number): string {
+    if (!this.isServerPaginatedView(view)) return view === 'timesheets' ? `timesheets:${timesheetStatus}` : view;
+    const prefix = view === 'timesheets' ? `timesheets:${timesheetStatus}` : view;
+    return `${prefix}:${pageIndex}`;
+  }
+
+  private isServerPaginatedView(view: ViewId): boolean {
+    return [
+      'projects',
+      'freelancers',
+      'my-missions',
+      'timesheets',
+      'billing',
+      'pvs',
+      'my-pvs',
+      'analysis',
+      'users',
+    ].includes(view);
+  }
+
+  private async fetchPage(path: string, first: number): Promise<{ rows: ApiRow[]; totalRecords: number }> {
+    const page = await this.api.get<ApiPage<ApiRow>>(
+      `${path}?page=${first / this.pageSize}&size=${this.pageSize}`,
+    );
+    return { rows: page.content, totalRecords: page.totalElements };
+  }
+
+  private async prefetchNextServerPage(
+    view: ViewId,
+    timesheetStatus: string,
+    pageIndex: number,
+    totalRecords: number,
+  ): Promise<void> {
+    if (pageIndex + 1 >= Math.ceil(totalRecords / this.pageSize)) return;
+    const nextPage = pageIndex + 1;
+    const cacheKey = this.viewCacheKey(view, timesheetStatus, nextPage);
+    if (this.viewCache.has(cacheKey) || this.activeViewLoads.has(cacheKey)) return;
+
+    const load = this.fetchView(view, timesheetStatus, nextPage * this.pageSize, this.user?.role)
+      .then((result) => {
+        this.viewCache.set(cacheKey, result);
+        return result;
+      })
+      .finally(() => {
+        if (this.activeViewLoads.get(cacheKey) === load) {
+          this.activeViewLoads.delete(cacheKey);
+        }
+      });
+    this.activeViewLoads.set(cacheKey, load);
+    try {
+      await load;
+    } catch (error: unknown) {
+      if (this.currentView === view) {
+        this.setError(`La page suivante n’a pas pu être préchargée : ${this.message(error)}`);
+      }
+    }
+  }
+
+  private async prefetchProjectPages(totalRecords: number): Promise<void> {
+    const pageCount = Math.ceil(totalRecords / this.pageSize);
+    if (pageCount <= 1 || this.projectPrefetchInProgress) return;
+
+    this.projectPrefetchInProgress = true;
+    this.projectPagesPrefetching = true;
+    this.changeDetectorRef.markForCheck();
+    const failedPages: number[] = [];
+    try {
+      for (let firstPage = 1; firstPage < pageCount; firstPage += 3) {
+        const pages = Array.from(
+          { length: Math.min(3, pageCount - firstPage) },
+          (_, offset) => firstPage + offset,
+        );
+        const results = await Promise.allSettled(pages.map((pageIndex) => this.loadProjectPage(pageIndex)));
+        results.forEach((result, index) => {
+          if (result.status === 'rejected') failedPages.push(pages[index]);
+        });
+      }
+      if (failedPages.length && this.currentView === 'projects') {
+        this.setError(
+          `La première page est disponible, mais le préchargement des pages ${failedPages.join(', ')} a échoué. Elles seront chargées à leur ouverture.`,
+        );
+      }
+    } finally {
+      this.projectPrefetchInProgress = false;
+      this.projectPagesPrefetching = false;
+      this.changeDetectorRef.markForCheck();
+    }
+  }
+
+  private loadProjectPage(pageIndex: number): Promise<ViewCache> {
+    const cacheKey = `projects:${pageIndex}`;
+    const cached = this.viewCache.get(cacheKey);
+    if (cached) return Promise.resolve(cached);
+
+    const active = this.activeViewLoads.get(cacheKey);
+    if (active) return active;
+
+    const load = this.fetchView('projects', '', pageIndex * this.pageSize, this.user?.role)
+      .then((result) => {
+        this.viewCache.set(cacheKey, result);
+        return result;
+      })
+      .finally(() => {
+        if (this.activeViewLoads.get(cacheKey) === load) {
+          this.activeViewLoads.delete(cacheKey);
+        }
+      });
+    this.activeViewLoads.set(cacheKey, load);
+    return load;
   }
 
   private ensureAccessibleView(): void {
@@ -741,10 +973,38 @@ export class App implements OnInit {
       if (this.currentView === 'projects') {
         this.selectedProject = row;
         this.detailTitle = `${this.text(row, 'nom')} — tâches`;
-        this.detailRows = await this.api.get<ApiRow[]>(`/api/projets/${id}/taches`);
-        this.projectAssignments = this.canManage
-          ? await this.api.get<ApiRow[]>(`/api/projets/${id}/affectations`)
-          : [];
+        const [tasks, assignments] = await Promise.all([
+          this.api.get<ApiRow[]>(`/api/projets/${id}/taches`),
+          this.canManage
+            ? this.api.get<ApiRow[]>(`/api/projets/${id}/affectations`)
+            : Promise.resolve([]),
+        ]);
+        this.projectAssignments = assignments;
+        const assignmentNames = new Map(
+          assignments.map((assignment) => [
+            this.number(assignment, 'id'),
+            this.text(assignment, 'freelanceNomComplet'),
+          ]),
+        );
+        this.detailRows = this.sortByDateDescending(
+          tasks.map((task) => {
+            const rawAssignmentIds = task['affectationIds'];
+            const assignmentIds = Array.isArray(rawAssignmentIds)
+              ? rawAssignmentIds.map(Number)
+              : this.number(task, 'affectationId')
+                ? [this.number(task, 'affectationId')]
+                : [];
+            const names = assignmentIds.map((assignmentId) => assignmentNames.get(assignmentId));
+            const hasAllAssignmentNames = names.length > 0 && names.every(Boolean);
+            return {
+              ...task,
+              freelanceNomComplet: hasAllAssignmentNames
+                ? names.join(', ')
+                : this.text(task, 'freelanceNomComplet'),
+            };
+          }),
+          'dateDebut',
+        );
       } else if (this.currentView === 'my-missions') {
         this.detailTitle = `Mission — ${this.text(row, 'titre')}`;
         this.detailRows = [row];
@@ -752,7 +1012,9 @@ export class App implements OnInit {
         const sheet = await this.api.get<ApiRow>(`/api/timesheets/${id}`);
         this.selectedSheet = sheet;
         this.detailTitle = `Feuille de temps — ${this.formatDate(this.text(sheet, 'semaineDebut'))}`;
-        this.detailRows = Array.isArray(sheet['lignes']) ? (sheet['lignes'] as ApiRow[]) : [];
+        this.detailRows = Array.isArray(sheet['lignes'])
+          ? this.sortByDateDescending(sheet['lignes'] as ApiRow[], 'dateSaisie')
+          : [];
         if (this.canEditSelectedSheet) {
           this.taskOptions = await this.api.get<ApiRow[]>('/api/mes-missions?disponibles=true');
         } else {
@@ -1110,6 +1372,7 @@ export class App implements OnInit {
         row['statut'] = progress === 100 ? 'TERMINEE' : progress > 0 ? 'EN_COURS' : 'A_FAIRE';
         this.invalidateViewCaches('projects', 'dashboard', 'my-missions');
         if (this.selectedProject) await this.openDetails(this.selectedProject);
+        await this.loadView();
       } else if (this.selectedSheet) {
         const confirmed = await this.confirmAction(
           'Supprimer cette saisie ?',
@@ -1290,6 +1553,12 @@ export class App implements OnInit {
 
   async editTask(row: ApiRow): Promise<void> {
     if (!this.selectedProject || this.user?.role !== 'CHEF_PROJET') return;
+    const rawAffectationIds = row['affectationIds'];
+    const affectationIds = Array.isArray(rawAffectationIds)
+      ? rawAffectationIds.map(Number).filter(Number.isFinite)
+      : this.number(row, 'affectationId')
+        ? [this.number(row, 'affectationId')]
+        : [];
     const values = await this.showActionDialog({
       title: 'Modifier la tâche',
       description: `Mettez à jour « ${this.text(row, 'titre')} ».`,
@@ -1324,6 +1593,17 @@ export class App implements OnInit {
             { value: 'TERMINEE', label: 'Terminée' },
           ],
         },
+        {
+          key: 'affectationIds',
+          label: 'Freelances affectés',
+          type: 'multiselect',
+          options: this.projectAssignments.map((assignment) => ({
+            value: this.number(assignment, 'id'),
+            label:
+              this.text(assignment, 'freelanceNomComplet') ||
+              `Freelance #${this.number(assignment, 'freelanceId')}`,
+          })),
+        },
         { key: 'dateDebut', label: 'Date de début', type: 'date' },
         { key: 'dateFin', label: 'Date de fin', type: 'date' },
       ],
@@ -1332,6 +1612,7 @@ export class App implements OnInit {
         heuresPrevues: this.number(row, 'heuresPrevues'),
         avancement: this.number(row, 'avancement'),
         statut: this.text(row, 'statut'),
+        affectationIds,
         dateDebut: this.text(row, 'dateDebut'),
         dateFin: this.text(row, 'dateFin'),
       },
@@ -1352,13 +1633,16 @@ export class App implements OnInit {
         heuresPrevues: Number(values['heuresPrevues']),
         avancement: progress,
         statut: status,
-        affectationId: this.number(row, 'affectationId') || null,
+        affectationIds: Array.isArray(values['affectationIds'])
+          ? values['affectationIds'].map(Number)
+          : [],
         dateDebut: values['dateDebut'] || null,
         dateFin: values['dateFin'] || null,
       });
       await this.openDetails(this.selectedProject);
       this.notify('Tâche modifiée.');
       this.invalidateViewCaches('projects', 'dashboard', 'my-missions');
+      await this.loadView();
     } catch (error: unknown) {
       this.setError(error);
     }
@@ -1378,16 +1662,15 @@ export class App implements OnInit {
         hint: 'Par défaut : heures du projet divisées par le nombre de tâches prévues.',
       },
       {
-        key: 'affectationId',
-        label: 'Freelance affecté',
-        type: 'select' as const,
-        options: [
-          { value: '', label: 'Aucune affectation' },
-          ...this.projectAssignments.map((assignment) => ({
-            value: this.number(assignment, 'id'),
-            label: this.text(assignment, 'freelanceNomComplet'),
-          })),
-        ],
+        key: 'affectationIds',
+        label: 'Freelances affectés',
+        type: 'multiselect' as const,
+        options: this.projectAssignments.map((assignment) => ({
+          value: this.number(assignment, 'id'),
+          label:
+            this.text(assignment, 'freelanceNomComplet') ||
+            `Freelance #${this.number(assignment, 'freelanceId')}`,
+        })),
       },
       { key: 'dateDebut', label: 'Date de début', type: 'date' as const },
       { key: 'dateFin', label: 'Date de fin', type: 'date' as const },
@@ -1408,6 +1691,7 @@ export class App implements OnInit {
                 ).toFixed(2),
               )
             : '',
+        affectationIds: [],
       },
     });
     if (!values) return;
@@ -1417,7 +1701,9 @@ export class App implements OnInit {
       await this.api.post(`/api/projets/${this.number(this.selectedProject, 'id')}/taches`, {
         titre,
         heuresPrevues: Number(values['heuresPrevues']),
-        affectationId: values['affectationId'] ? Number(values['affectationId']) : null,
+        affectationIds: Array.isArray(values['affectationIds'])
+          ? values['affectationIds'].map(Number)
+          : [],
         dateDebut: values['dateDebut'] || null,
         dateFin: values['dateFin'] || null,
       });
@@ -1536,7 +1822,8 @@ export class App implements OnInit {
     }
     if (value === null || value === undefined || value === '') return '—';
     if (key.toLowerCase().includes('date') || key === 'semaineDebut') {
-      return this.formatDate(String(value));
+      const date = this.formatDate(String(value));
+      return key === 'dateCreation' && row['dateCreationEstimee'] === true ? `${date} (estimée)` : date;
     }
     if (key.toLowerCase().includes('budget') || key === 'montant' || key === 'tjm') {
       return this.money(value);
@@ -1583,6 +1870,7 @@ export class App implements OnInit {
       'my-missions': '✓',
       timesheets: '◷',
       billing: '▤',
+      pvs: '▤',
       'my-pvs': '▤',
       analysis: '◉',
       users: '♙',

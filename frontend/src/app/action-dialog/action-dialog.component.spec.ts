@@ -23,7 +23,17 @@ describe('ActionDialogComponent', () => {
         min: 0.01,
         visibleWhen: { key: 'role', value: 'FREELANCE' },
       },
+      {
+        key: 'freelanceIds',
+        label: 'Freelances affectés',
+        type: 'multiselect',
+        options: [
+          { value: 21, label: 'Freelance 1' },
+          { value: 22, label: 'Freelance 2' },
+        ],
+      },
     ],
+    values: { freelanceIds: [21, 22] },
   };
   let close: ReturnType<typeof vi.fn>;
 
@@ -49,7 +59,7 @@ describe('ActionDialogComponent', () => {
     component.control(data.fields[0]).setValue('ADMIN');
     component.submit();
 
-    expect(close).toHaveBeenCalledWith({ role: 'ADMIN', tjm: '' });
+    expect(close).toHaveBeenCalledWith({ role: 'ADMIN', tjm: '', freelanceIds: [21, 22] });
   });
 
   it('validates conditional fields only while they are visible', () => {
@@ -63,7 +73,19 @@ describe('ActionDialogComponent', () => {
 
     expect(component.hasVisibleErrors()).toBe(false);
     component.submit();
-    expect(close).toHaveBeenCalledWith({ role: 'ADMIN', tjm: 0 });
+    expect(close).toHaveBeenCalledWith({ role: 'ADMIN', tjm: 0, freelanceIds: [21, 22] });
+  });
+
+  it('keeps multiple selected values in the dialog result', () => {
+    const component = TestBed.createComponent(ActionDialogComponent).componentInstance;
+    const freelanceIds = data.fields[2];
+
+    expect(component.control(freelanceIds).value).toEqual([21, 22]);
+    component.control(data.fields[0]).setValue('ADMIN');
+    component.control(freelanceIds).setValue([22]);
+    component.submit();
+
+    expect(close).toHaveBeenCalledWith({ role: 'ADMIN', tjm: '', freelanceIds: [22] });
   });
 
   it('labels the PrimeNG select and cancels without submitting', async () => {

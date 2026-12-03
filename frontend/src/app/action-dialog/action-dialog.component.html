@@ -26,6 +26,19 @@
                   appendTo="body"
                   placeholder="Sélectionner"
                 />
+              } @else if (field.type === 'multiselect') {
+                <p-multiselect
+                  [inputId]="'field-' + field.key"
+                  [options]="field.options ?? []"
+                  optionLabel="label"
+                  optionValue="value"
+                  [formControlName]="field.key"
+                  [ariaLabel]="field.label"
+                  appendTo="body"
+                  display="chip"
+                  [filter]="true"
+                  placeholder="Sélectionner un ou plusieurs freelances"
+                />
               } @else if (field.type === 'textarea') {
                 <textarea
                   pTextarea

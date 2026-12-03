@@ -496,11 +496,49 @@
 
 .view-loading {
   position: fixed;
-  z-index: 100;
-  top: 64px;
+  z-index: 110;
+  top: 0;
   left: 260px;
   right: 0;
-  width: auto;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(98, 143, 77, 0.12), transparent);
+  box-shadow: 0 1px 8px rgba(98, 143, 77, 0.16);
+}
+
+.view-loading span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4f7d3d, #91b97a 55%, #c6dfb7);
+  filter: saturate(0.95);
+  box-shadow:
+    0 0 8px rgba(98, 143, 77, 0.45),
+    0 0 18px rgba(98, 143, 77, 0.22);
+  animation: view-loading-slide 1.35s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes view-loading-slide {
+  0% {
+    transform: translateX(-115%);
+  }
+  55% {
+    transform: translateX(175%);
+  }
+  100% {
+    transform: translateX(315%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-loading span {
+    width: 100%;
+    transform: none;
+    opacity: 0.72;
+    animation: none;
+  }
 }
 
 .toolbar-actions {

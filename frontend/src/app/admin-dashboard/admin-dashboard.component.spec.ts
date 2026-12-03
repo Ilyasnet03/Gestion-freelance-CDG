@@ -51,6 +51,28 @@ describe('AdminDashboardComponent', () => {
     http.verify();
   });
 
+  it('includes future validated weeks alongside the last eight weeks', async () => {
+    const fixture = TestBed.createComponent(AdminDashboardComponent);
+    fixture.componentRef.setInput('dashboard', {});
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/timesheets?statut=VALIDEE').flush([
+      { statut: 'VALIDEE', semaineDebut: monday(0), totalHeuresSemaine: 2 },
+      { statut: 'VALIDEE', semaineDebut: monday(5), totalHeuresSemaine: 6 },
+      { statut: 'VALIDEE', semaineDebut: monday(-8), totalHeuresSemaine: 100 },
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    expect(component.weeks).toHaveLength(9);
+    expect(component.weeks[7].start).toBe(monday(0));
+    expect(component.weeks[8].start).toBe(monday(5));
+    expect(component.weeks[8].hours).toBe(6);
+    expect(component.validatedHours).toBe(8);
+    http.verify();
+  });
+
   it('shows an error instead of zero hours and permits retry', async () => {
     const fixture = TestBed.createComponent(AdminDashboardComponent);
     fixture.componentRef.setInput('dashboard', {});

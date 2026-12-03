@@ -1,0 +1,145 @@
+{
+  "planHash": "7e23f9271946f2dc673bde78cb96ef953f41daf2c4581355220c9893947d35b9",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-12-03T12:30:06.0313390Z",
+  "retryCount": 1,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 0,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "production-build",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E frontend@0.0.0 build\r\n\u003E ng build\r\n\r\n\u001B[33m\u003E\u001B[39m Building...\r\n\u001B[32m\u221A\u001B[39m Building...\r\n\u001B[1mInitial chunk files\u001B[22m\u001B[2m | \u001B[22m\u001B[1mNames\u001B[22m                    \u001B[2m | \u001B[22m \u001B[1mRaw size\u001B[22m\u001B[2m | \u001B[22m\u001B[1mEstimated transfer size\u001B[22m\r\n\u001B[32mmain-BPG2M7GR.js\u001B[39m   \u001B[2m | \u001B[22m\u001B[2mmain\u001B[22m                     \u001B[2m | \u001B[22m\u001B[36m821.49 kB\u001B[39m\u001B[2m | \u001B[22m              \u001B[36m132.51 kB\u001B[39m\r\n\u001B[32mchunk-J26C7GS6.js\u001B[39m  \u001B[2m | \u001B[22m\u001B[2m-\u001B[22m                        \u001B[2m | \u001B[22m\u001B[36m203.67 kB\u001B[39m\u001B[2m | \u001B[22m               \u001B[36m57.34 kB\u001B[39m\r\n\u001B[32mchunk-JQAD6ORZ.js\u001B[39m  \u001B[2m | \u001B[22m\u001B[2m-\u001B[22m                        \u001B[2m | \u001B[22m\u001B[36m128.33 kB\u001B[39m\u001B[2m | \u001B[22m               \u001B[36m27.41 kB\u001B[39m\r\n\u001B[32mchunk-OYOVQ74U.js\u001B[39m  \u001B[2m | \u001B[22m\u001B[2m-\u001B[22m                        \u001B[2m | \u001B[22m\u001B[36m124.15 kB\u001B[39m\u001B[2m | \u001B[22m               \u001B[36m29.06 kB\u001B[39m\r\n\u001B[32mstyles-B4UASIA7.css\u001B[39m\u001B[2m | \u001B[22m\u001B[2mstyles\u001B[22m                   \u001B[2m | \u001B[22m \u001B[36m15.11 kB\u001B[39m\u001B[2m | \u001B[22m                \u001B[36m3.04 kB\u001B[39m\r\n\r\n\u001B[1m \u001B[22m                  \u001B[2m | \u001B[22m\u001B[1mInitial total\u001B[22m            \u001B[2m | \u001B[22m  \u001B[1m\u001B[93m1.29 MB\u001B[39m\u001B[22m\u001B[2m | \u001B[22m              \u001B[1m249.37 kB\u001B[22m\r\n\r\n\u001B[1mLazy chunk files\u001B[22m   \u001B[2m | \u001B[22m\u001B[1mNames\u001B[22m                    \u001B[2m | \u001B[22m \u001B[1mRaw size\u001B[22m\u001B[2m | \u001B[22m\u001B[1mEstimated transfer size\u001B[22m\r\n\u001B[32mchunk-DI3CRPAX.js\u001B[39m  \u001B[2m | \u001B[22m\u001B[2mlanding-page-component\u001B[22m   \u001B[2m | \u001B[22m \u001B[36m42.48 kB\u001B[39m\u001B[2m | \u001B[22m                \u001B[36m9.33 kB\u001B[39m\r\n\u001B[32mchunk-YT4DR7EN.js\u001B[39m  \u001B[2m | \u001B[22m\u001B[2madmin-dashboard-component\u001B[22m\u001B[2m | \u001B[22m \u001B[36m13.74 kB\u001B[39m\u001B[2m | \u001B[22m                \u001B[36m4.12 kB\u001B[39m\r\n\r\nApplication bundle generation complete. [5.017 seconds] - 2026-12-03T12:29:48.402Z\r\n\r\n\u001B[1m\u001B[33m\u001B[33m\u25B2 \u001B[43;33m[\u001B[43;30mWARNING\u001B[43;33m]\u001B[0m \u001B[1mbundle initial exceeded maximum budget. Budget 1.00 MB was not met by 292.75 kB with a total of 1.29 MB.\u001B[0m\r\n\r\n\r\n\u001B[33m\u25B2 \u001B[43;33m[\u001B[43;30mWARNING\u001B[43;33m]\u001B[0m \u001B[1msrc/app/app.scss exceeded maximum budget. Budget 10.00 kB was not met by 130 bytes with a total of 10.13 kB.\u001B[0m\r\n\r\n\u001B[39m\u001B[22m\r\nOutput location: C:\\Users\\ilyas\\Desktop\\appliRealise\\Gestion-freelance\\frontend\\dist\\frontend\r\n\r\n",
+        "durationMs": 7780
+      },
+      {
+        "name": "lint",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E frontend@0.0.0 lint\r\n\u003E eslint \u0022src/**/*.{ts,html}\u0022\r\n\r\n",
+        "durationMs": 3254
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E frontend@0.0.0 test\r\n\u003E ng test --watch=false\r\n\r\n\u001B[33m\u003E\u001B[39m Building...\r\n\u001B[32m\u221A\u001B[39m Building...\r\n\u001B[1mInitial chunk files\u001B[22m                                  \u001B[2m | \u001B[22m\u001B[1mNames\u001B[22m                                             \u001B[2m | \u001B[22m \u001B[1mRaw size\u001B[22m\r\n\u001B[32mspec-app-app.js\u001B[39m                                      \u001B[2m | \u001B[22m\u001B[2mspec-app-app\u001B[22m                                      \u001B[2m | \u001B[22m\u001B[36m208.45 kB\u001B[39m\u001B[2m | \u001B[22m\r\n\u001B[32mchunk-RRG5T6D6.js\u001B[39m                                    \u001B[2m | \u001B[22m\u001B[2m-\u001B[22m                                                 \u001B[2m | \u001B[22m \u001B[36m36.62 kB\u001B[39m\u001B[2m | \u001B[22m\r\n\u001B[32mchunk-DCO35WP7.js\u001B[39m                                    \u001B[2m | \u001B[22m\u001B[2m-\u001B[22m                                                 \u001B[2m | \u001B[22m \u001B[36m26.21 kB\u001B[39m\u001B[2m | \u001B[22m\r\n\u001B[32mchunk-SFTDHYK5.js\u001B[39m                                    \u001B[2m | \u001B[22m\u001B[2m-\u001B[22m                                                 \u001B[2m | \u001B[22m \u001B[36m18.65 kB\u001B[39m\u001B[2m | \u001B[22m\r\n\u001B[32mstyles.css\u001B[39m                                           \u001B[2m | \u001B[22m\u001B[2mstyles\u001B[22m                                            \u001B[2m | \u001B[22m \u001B[36m18.39 kB\u001B[39m\u001B[2m | \u001B[22m\r\n\u001B[32mspec-app-admin-dashboard-admin-dashboard.component.js\u001B[39m\u001B[2m | \u001B[22m\u001B[2mspec-app-admin-dashboard-admin-dashboard.component\u001B[22m\u001B[2m | \u001B[22m  \u001B[36m5.31 kB\u001B[39m\u001B[2m | \u001B[22m\r\n\u001B[32mchunk-RSTWSNOR.js\u001B[39m                                    \u001B[2m | \u001B[22m\u001B[2m-\u001B[22m                                                 \u001B[2m | \u001B[22m  \u001B[36m4.75 kB\u001B[39m\u001B[2m | \u001B[22m\r\n\u001B[32mspec-app-login-login.component.js\u001B[39m                    \u001B[2m | \u001B[22m\u001B[2mspec-app-login-login.component\u001B[22m                    \u001B[2m | \u001B[22m  \u001B[36m3.72 kB\u001B[39m\u001B[2m | \u001B[22m\r\n\u001B[32mspec-app-action-dialog-action-dialog.component.js\u001B[39m    \u001B[2m | \u001B[22m\u001B[2mspec-app-action-dialog-action-dialog.component\u001B[22m    \u001B[2m | \u001B[22m  \u001B[36m3.59 kB\u001B[39m\u001B[2m | \u001B[22m\r\n\u001B[32mchunk-RIO6IKQE.js\u001B[39m                                    \u001B[2m | \u001B[22m\u001B[2m-\u001B[22m                                                 \u001B[2m | \u001B[22m  \u001B[36m2.61 kB\u001B[39m\u001B[2m | \u001B[22m\r\n\u001B[32mchunk-5TQRTNOC.js\u001B[39m                                    \u001B[2m | \u001B[22m\u001B[2m-\u001B[22m                                                 \u001B[2m | \u001B[22m  \u001B[36m2.21 kB\u001B[39m\u001B[2m | \u001B[22m\r\n\u001B[32minit-testbed.js\u001B[39m                                      \u001B[2m | \u001B[22m\u001B[2minit-testbed\u001B[22m                                      \u001B[2m | \u001B[22m  \u001B[36m1.21 kB\u001B[39m\u001B[2m | \u001B[22m\r\n\u001B[32mvitest-mock-patch.js\u001B[39m                                 \u001B[2m | \u001B[22m\u001B[2mvitest-mock-patch\u001B[22m                                 \u001B[2m | \u001B[22m\u001B[36m974 bytes\u001B[39m\u001B[2m | \u001B[22m\r\n\r\n\u001B[1m \u001B[22m                                                    \u001B[2m | \u001B[22m\u001B[1mInitial total\u001B[22m                                     \u001B[2m | \u001B[22m\u001B[1m332.70 kB\u001B[22m\r\n\r\n\u001B[1mLazy chunk files\u001B[22m                                     \u001B[2m | \u001B[22m\u001B[1mNames\u001B[22m                                             \u001B[2m | \u001B[22m \u001B[1mRaw size\u001B[22m\r\n\u001B[32mchunk-OUUNEKJX.js\u001B[39m                                    \u001B[2m | \u001B[22m\u001B[2mlanding-page-component\u001B[22m                            \u001B[2m | \u001B[22m \u001B[36m85.05 kB\u001B[39m\u001B[2m | \u001B[22m\r\n\u001B[32mchunk-GERQ5Q3J.js\u001B[39m                                    \u001B[2m | \u001B[22m\u001B[2madmin-dashboard-component\u001B[22m                         \u001B[2m | \u001B[22m\u001B[36m206 bytes\u001B[39m\u001B[2m | \u001B[22m\r\n\r\nApplication bundle generation complete. [3.334 seconds] - 2026-12-03T12:29:57.444Z\r\n\r\n\r\n\u001B[1m\u001B[30m\u001B[46m RUN \u001B[49m\u001B[39m\u001B[22m \u001B[36mv4.1.12 \u001B[39m\u001B[90mC:/Users/ilyas/Desktop/appliRealise/Gestion-freelance/frontend\u001B[39m\r\n\r\n\r\n\u001B[2m Test Files \u001B[22m \u001B[1m\u001B[32m4 passed\u001B[39m\u001B[22m\u001B[90m (4)\u001B[39m\r\n\u001B[2m      Tests \u001B[22m \u001B[1m\u001B[32m49 passed\u001B[39m\u001B[22m\u001B[90m (49)\u001B[39m\r\n\u001B[2m   Start at \u001B[22m 13:29:58\r\n\u001B[2m   Duration \u001B[22m 7.79s\u001B[2m (transform 689ms, setup 2.81s, import 3.67s, tests 3.89s, environment 8.64s)\u001B[22m\r\n\r\n",
+        "durationMs": 14186,
+        "testResults": {
+          "testFramework": "vitest",
+          "runnerDetectedFrom": "package_json",
+          "testsTotal": 49,
+          "testsPassed": 49,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": false
+        }
+      },
+      {
+        "name": "landing-page-serves",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\r\n\u003Chtml lang=\u0022fr\u0022\u003E\r\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\r\n    \u003Cmeta charset=\u0022utf-8\u0022/\u003E\r\n    \u003Ctitle\u003ECDG | Gestion des freelances\u003C/title\u003E\r\n    \u003Cbase href=\u0022/\u0022/\u003E\r\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1\u0022/\u003E\r\n  \u003Clink rel=\u0022stylesheet\u0022 href=\u0022styles.css\u0022\u003E\u003C/head\u003E\r\n  \u003Cbody\u003E\r\n    \u003Capp-root\u003E\u003C/app-root\u003E\r\n  \u003Cscript src=\u0022main.js\u0022 type=\u0022module\u0022\u003E\u003C/script\u003E\u003C/body\u003E\r\n\u003C/html\u003E\r\n",
+        "durationMs": 12
+      },
+      {
+        "name": "projects-page-requires-authentication",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 403\n",
+        "durationMs": 17
+      }
+    ],
+    "executions": [
+      {
+        "source": "production-build",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "build"
+        ],
+        "cwd": "C:\\Users\\ilyas\\Desktop\\appliRealise\\Gestion-freelance\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "lint",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "lint"
+        ],
+        "cwd": "C:\\Users\\ilyas\\Desktop\\appliRealise\\Gestion-freelance\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "test",
+          "--",
+          "--watch=false"
+        ],
+        "cwd": "C:\\Users\\ilyas\\Desktop\\appliRealise\\Gestion-freelance\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "landing-page-serves",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "start"
+        ],
+        "cwd": "C:\\Users\\ilyas\\Desktop\\appliRealise\\Gestion-freelance\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "projects-page-requires-authentication",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "start"
+        ],
+        "cwd": "C:\\Users\\ilyas\\Desktop\\appliRealise\\Gestion-freelance\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      }
+    ]
+  }
+}

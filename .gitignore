@@ -15,7 +15,8 @@ frontend/.angular/
 frontend/coverage/
 
 backend/target/
-backend/uploads/pv/
+backend/*/target/
+backend/uploads/
 
 .DS_Store
 Thumbs.db

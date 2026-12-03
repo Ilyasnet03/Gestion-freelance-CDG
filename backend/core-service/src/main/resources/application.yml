@@ -1,0 +1,41 @@
+server:
+  port: ${SERVER_PORT:8082}
+  error:
+    include-message: never
+    include-binding-errors: never
+
+spring:
+  application:
+    name: core-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${CORE_DB:freelances_core}
+    username: ${POSTGRES_USER:app}
+    password: ${POSTGRES_PASSWORD:app_password_2026}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+application:
+  security:
+    jwt:
+      secret-key: ${JWT_SECRET}
+      expiration: ${JWT_EXPIRATION_MS:86400000}
+    internal-api-key: ${INTERNAL_API_KEY}
+  storage:
+    pv-dir: ./uploads/pv
+
+services:
+  identity:
+    url: ${IDENTITY_SERVICE_URL:http://localhost:8081}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui/index.html

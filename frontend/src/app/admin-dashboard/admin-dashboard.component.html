@@ -26,7 +26,7 @@
       } @else {
         <strong>{{ quantity(validatedHours) }} <small>h</small></strong>
       }
-      <small>Sur les 8 dernières semaines, semaine en cours incluse</small>
+      <small>8 dernières semaines et semaines futures validées</small>
     </div>
   </div>
 
@@ -37,7 +37,7 @@
           <span class="chart-icon pi pi-chart-bar" aria-hidden="true"></span>
           <h3 id="progress-title">Avancement des projets</h3>
         </div>
-        <p>Réalisé vs attendu selon le calendrier</p>
+        <p>Réalisé / Attendu selon le calendrier</p>
       </div>
       <div class="legend">
         <span><i class="swatch actual"></i>Réalisé</span
@@ -117,7 +117,10 @@
         <span class="chart-icon pi pi-clock" aria-hidden="true"></span>
         <h3 id="hours-title">Travail validé par semaine</h3>
       </div>
-      <p>Heures des feuilles validées, regroupées par semaine de saisie — 8 dernières semaines</p>
+      <p>
+        Heures regroupées par semaine de saisie — 8 dernières semaines et semaines futures
+        validées
+      </p>
     </div>
     @if (hoursLoading) {
       <p class="chart-empty" role="status">Chargement des heures validées…</p>
@@ -127,7 +130,7 @@
         <button pButton [text]="true" (click)="loadHours()">Réessayer</button>
       </div>
     } @else if (maximumHours === 0) {
-      <p class="chart-empty">Aucune heure validée sur les 8 dernières semaines.</p>
+      <p class="chart-empty">Aucune heure validée sur la période affichée.</p>
     } @else {
       <div class="hours-chart" aria-label="Heures validées par semaine">
         @for (week of weeks; track week.start) {

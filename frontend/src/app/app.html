@@ -86,11 +86,9 @@
 
       <main class="content" id="main-content" tabindex="-1">
         @if (loading) {
-          <p-progressbar
-            class="view-loading"
-            mode="indeterminate"
-            aria-label="Chargement de la page"
-          />
+          <div class="view-loading" role="progressbar" aria-label="Chargement de la page">
+            <span></span>
+          </div>
         }
         @if (error) {
           <div class="error-panel" role="alert">{{ error }}</div>
@@ -143,7 +141,7 @@
                 </button>
               </div>
               <div class="table-wrap">
-                <p-table [value]="rows" styleClass="data-table">
+                <p-table [value]="rows" [paginator]="true" [rows]="10" styleClass="data-table">
                   <ng-template #header
                     ><tr>
                       <th>Projet</th>
@@ -235,20 +233,15 @@
             </div>
           </section>
 
-          @if (currentView === 'billing' || currentView === 'settings') {
+          @if (currentView === 'settings') {
             <section class="panel-card secondary-list">
-              <h2>
-                {{ currentView === 'billing' ? 'Procès-verbaux de réception' : 'Types de projet' }}
-              </h2>
+              <h2>Types de projet</h2>
               <div class="table-wrap">
-                <p-table [value]="secondaryRows" styleClass="data-table compact-table">
+                <p-table [value]="secondaryRows" [paginator]="true" [rows]="10" styleClass="data-table compact-table">
                   <ng-template #header
                     ><tr>
                       @for (column of secondaryColumns; track column.key) {
                         <th>{{ column.label }}</th>
-                      }
-                      @if (currentView === 'billing') {
-                        <th>Actions</th>
                       }
                     </tr></ng-template
                   >
@@ -257,18 +250,6 @@
                       @for (column of secondaryColumns; track column.key) {
                         <td>{{ cell(row, column.key) }}</td>
                       }
-                      @if (currentView === 'billing') {
-                        <td>
-                          <button
-                            pButton
-                            [text]="true"
-                            (click)="downloadPv(row)"
-                            aria-label="Télécharger le PDF du procès-verbal"
-                          >
-                            <i class="pi pi-download" aria-hidden="true"></i> PDF
-                          </button>
-                        </td>
-                      }
                     </tr></ng-template
                   >
                 </p-table>
@@ -276,17 +257,22 @@
                   <p class="empty-state">Aucune donnée à afficher.</p>
                 }
               </div>
-              @if (currentView === 'settings') {
-                <button pButton [outlined]="true" (click)="createType()">
-                  Ajouter un type de projet
-                </button>
-              }
+              <button pButton [outlined]="true" (click)="createType()">
+                Ajouter un type de projet
+              </button>
             </section>
           }
 
           <section class="panel-card">
             <div class="table-wrap">
-              <p-table [value]="rows" styleClass="data-table">
+              <p-table
+                [value]="rows"
+                [paginator]="!isServerPaginated()"
+                [rows]="pageSize"
+                [first]="tableFirst"
+                (onPage)="onTablePage($event)"
+                styleClass="data-table"
+              >
                 <ng-template #header
                   ><tr>
                     @for (column of columns; track column.key) {
@@ -313,85 +299,109 @@
                       </td>
                     }
                     <td>
-                      <button
-                        pButton
-                        [text]="true"
-                        (click)="rowActions.toggle($event)"
-                        [attr.aria-label]="
-                          'Actions — ' +
-                          (text(row, 'nomComplet') ||
-                            text(row, 'nom') ||
-                            text(row, 'titre') ||
-                            'élément')
-                        "
-                      >
-                        <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
-                      </button>
-                      <p-popover #rowActions>
-                        <div class="action-menu">
-                          @if (
-                            actionLabel(row) &&
-                            !(currentView === 'billing' && text(row, 'statut') === 'PAYE') &&
-                            !(currentView === 'analysis' && bool(row, 'traitee'))
-                          ) {
-                            <button
-                              pButton
-                              [text]="true"
-                              (click)="rowActions.hide(); rowAction(row)"
-                            >
-                              {{ actionLabel(row) }}
-                            </button>
-                          }
-                          @if (
-                            currentView === 'timesheets' &&
-                            user.role === 'FREELANCE' &&
-                            ['BROUILLON', 'REJETEE'].includes(text(row, 'statut'))
-                          ) {
-                            <button
-                              pButton
-                              [text]="true"
-                              (click)="rowActions.hide(); submitSheet(row)"
-                            >
-                              Soumettre à validation
-                            </button>
-                          }
-                          @if (
-                            currentView === 'timesheets' &&
-                            user.role === 'CHEF_PROJET' &&
-                            text(row, 'statut') === 'SOUMISE'
-                          ) {
-                            <button
-                              pButton
-                              [text]="true"
-                              (click)="rowActions.hide(); rejectSheet(row)"
-                            >
-                              Rejeter la feuille
-                            </button>
-                          }
-                          @if (canConfirmPayment(row)) {
-                            <button
-                              pButton
-                              [text]="true"
-                              (click)="rowActions.hide(); confirmTimesheetPayment(row)"
-                            >
-                              Confirmer le paiement
-                            </button>
-                          }
-                          @if (currentView === 'users') {
-                            <button
-                              pButton
-                              [text]="true"
-                              (click)="rowActions.hide(); editUser(row)"
-                            >
-                              Modifier le compte
-                            </button>
-                          }
-                        </div>
-                      </p-popover>
+                      @if (currentView === 'pvs') {
+                        <button
+                          pButton
+                          [text]="true"
+                          (click)="downloadPv(row)"
+                          aria-label="Télécharger le PDF du procès-verbal"
+                        >
+                          <i class="pi pi-download" aria-hidden="true"></i> PDF
+                        </button>
+                      } @else {
+                        <button
+                          pButton
+                          [text]="true"
+                          (click)="rowActions.toggle($event)"
+                          [attr.aria-label]="
+                            'Actions — ' +
+                            (text(row, 'nomComplet') ||
+                              text(row, 'nom') ||
+                              text(row, 'titre') ||
+                              'élément')
+                          "
+                        >
+                          <i class="pi pi-ellipsis-v" aria-hidden="true"></i>
+                        </button>
+                        <p-popover #rowActions>
+                          <div class="action-menu">
+                            @if (
+                              actionLabel(row) &&
+                              !(currentView === 'billing' && text(row, 'statut') === 'PAYE') &&
+                              !(currentView === 'analysis' && bool(row, 'traitee'))
+                            ) {
+                              <button
+                                pButton
+                                [text]="true"
+                                (click)="rowActions.hide(); rowAction(row)"
+                              >
+                                {{ actionLabel(row) }}
+                              </button>
+                            }
+                            @if (
+                              currentView === 'timesheets' &&
+                              user.role === 'FREELANCE' &&
+                              ['BROUILLON', 'REJETEE'].includes(text(row, 'statut'))
+                            ) {
+                              <button
+                                pButton
+                                [text]="true"
+                                (click)="rowActions.hide(); submitSheet(row)"
+                              >
+                                Soumettre à validation
+                              </button>
+                            }
+                            @if (
+                              currentView === 'timesheets' &&
+                              user.role === 'CHEF_PROJET' &&
+                              text(row, 'statut') === 'SOUMISE'
+                            ) {
+                              <button
+                                pButton
+                                [text]="true"
+                                (click)="rowActions.hide(); rejectSheet(row)"
+                              >
+                                Rejeter la feuille
+                              </button>
+                            }
+                            @if (canConfirmPayment(row)) {
+                              <button
+                                pButton
+                                [text]="true"
+                                (click)="rowActions.hide(); confirmTimesheetPayment(row)"
+                              >
+                                Confirmer le paiement
+                              </button>
+                            }
+                            @if (currentView === 'users') {
+                              <button
+                                pButton
+                                [text]="true"
+                                (click)="rowActions.hide(); editUser(row)"
+                              >
+                                Modifier le compte
+                              </button>
+                            }
+                          </div>
+                        </p-popover>
+                      }
                     </td>
                   </tr></ng-template
                 >
               </p-table>
+              @if (isServerPaginated()) {
+                <p-paginator
+                  [rows]="pageSize"
+                  [first]="tableFirst"
+                  [totalRecords]="totalRecords"
+                  (onPageChange)="onServerPage($event)"
+                />
+                @if (projectPagesPrefetching && currentView === 'projects') {
+                  <p class="page-prefetch-status" role="status">
+                    La première page est disponible. Chargement des pages suivantes en arrière-plan…
+                  </p>
+                }
+              }
               <p class="empty-state" [hidden]="rows.length > 0 || loading">
                 Aucune donnée à afficher.
               </p>
@@ -443,7 +453,7 @@
             </div>
             <div class="detail-dialog-content">
               <div class="table-wrap detail-table-wrap">
-                <p-table [value]="detailRows" styleClass="data-table">
+                <p-table [value]="detailRows" [paginator]="true" [rows]="10" styleClass="data-table">
                   <ng-template #header
                     ><tr>
                       @for (column of detailColumns; track column.key) {

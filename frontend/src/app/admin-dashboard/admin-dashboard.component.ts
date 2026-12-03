@@ -167,6 +167,7 @@ export class AdminDashboardComponent implements OnChanges, OnDestroy {
       };
     });
     const byWeek = new Map(weeks.map((week) => [week.start, week]));
+    const currentWeek = weeks[weeks.length - 1];
     for (const sheet of sheets) {
       if (!sheet || typeof sheet !== 'object' || Array.isArray(sheet)) {
         throw new Error('Données des feuilles de temps validées invalides.');
@@ -184,9 +185,18 @@ export class AdminDashboardComponent implements OnChanges, OnDestroy {
       ) {
         throw new Error('Données des feuilles de temps validées invalides.');
       }
-      const week = byWeek.get(date);
+      let week = byWeek.get(date);
+      if (!week && date > currentWeek.start) {
+        week = {
+          start: date,
+          label: `${date.slice(8, 10)}/${date.slice(5, 7)}`,
+          hours: 0,
+        };
+        byWeek.set(date, week);
+        weeks.push(week);
+      }
       if (week) week.hours += hours;
     }
-    return weeks;
+    return weeks.sort((left, right) => left.start.localeCompare(right.start));
   }
 }
